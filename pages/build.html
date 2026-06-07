@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css"
+            integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm"
+            crossorigin="anonymous"
+        />
+        <title>Anime Warriors III - Accessory Management</title>
+        <script src="../js/navbar.js" defer></script>
+        <style>
+            .inventory-list {
+                max-height: 420px;
+                overflow: auto;
+            }
+            .stat-key {
+                font-weight: 600;
+            }
+            .small-note {
+                font-size: 0.9rem;
+                color: #666;
+            }
+            .inv-row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 6px 0;
+                border-bottom: 1px solid #eee;
+            }
+            .inv-left {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .inv-right {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+            }
+            .stat-line {
+                margin: 2px 0;
+            }
+        </style>
+    </head>
+    <body>
+        <njn-navbar></njn-navbar>
+        <main class="container py-4">
+            <h1 class="mb-3">Accessory Build</h1>
+            <p class="text-muted">
+                Pick one waist, one head, and one outfit. Configure inventory
+                (owned + level). Use Best buttons to auto-fill best combo from
+                owned items.
+            </p>
+
+            <div class="mb-3">
+                <button id="save-btn" class="btn btn-primary">
+                    Save Selection
+                </button>
+                <button id="clear-btn" class="btn btn-secondary ml-2">
+                    Clear Selection
+                </button>
+                <button id="best-dps" class="btn btn-outline-success ml-2">
+                    Best DPS
+                </button>
+                <button id="best-dmg" class="btn btn-outline-warning ml-1">
+                    Best DMG
+                </button>
+                <button id="best-luck" class="btn btn-outline-info ml-1">
+                    Best Luck
+                </button>
+                <button id="best-drop" class="btn btn-outline-dark ml-1">
+                    Best Drop
+                </button>
+            </div>
+
+            <div id="status" class="alert d-none" role="alert"></div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5 class="card-title">Slots</h5>
+
+                            <div class="mb-2">
+                                <label class="font-weight-bold">Waist</label>
+                                <select
+                                    id="slot-waist"
+                                    class="form-control mb-2"
+                                ></select>
+                            </div>
+
+                            <div class="mb-2">
+                                <label class="font-weight-bold">Head</label>
+                                <select
+                                    id="slot-head"
+                                    class="form-control mb-2"
+                                ></select>
+                            </div>
+
+                            <div class="mb-2">
+                                <label class="font-weight-bold">Outfit</label>
+                                <select
+                                    id="slot-outfit"
+                                    class="form-control mb-2"
+                                ></select>
+                            </div>
+
+                            <h6 class="mt-3">Selection Preview</h6>
+                            <ul id="current-selection" class="list-group mb-2">
+                                <li class="list-group-item">
+                                    Waist: <span id="cur-waist">None</span>
+                                </li>
+                                <li class="list-group-item">
+                                    Head: <span id="cur-head">None</span>
+                                </li>
+                                <li class="list-group-item">
+                                    Outfit: <span id="cur-outfit">None</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Total Stats</h5>
+                            <div id="total-stats" class="small"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                Inventory (mark owned + level)
+                            </h5>
+                            <div class="small-note mb-2">
+                                Uncheck to exclude from slot selects. Levels
+                                scale linearly between Lvl 1 and Lvl 15.
+                            </div>
+                            <div
+                                id="inventory-list"
+                                class="inventory-list"
+                            ></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">Selected Item Stats</h5>
+                            <div id="item-preview" class="small"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <script>
+            (function () {
+                // Structured accessories with numeric stats for Lvl1 and Lvl15
+                const accessories = [
+                    {
+                        id: "scouter",
+                        name: "Scouter",
+                        slot: "head",
+                        stats: { damage: { lvl1: 5, lvl15: 8.377 } },
+                    },
+                    {
+                        id: "freeze_force_uniform",
+                        name: "Freeze Force Uniform",
+                        slot: "outfit",
+                        stats: {
+                            defense: { lvl1: 10, lvl15: 16.755 },
+                            ult_cost: { lvl1: -5, lvl15: -8.377 },
+                        },
+                    },
+                    {
+                        id: "pickles_cape",
+                        name: "Pickle's Cape",
+                        slot: "waist",
+                        stats: {
+                            cash: { lvl1: 20, lvl15: 33.509 },
+                            luck: { lvl1: 15, lvl15: 25.132 },
+                        },
+                    },
+                    {
+                        id: "carrots_outfit_worned",
+                        name: "Carrot's Outfit (Worned)",
+                        slot: "outfit",
+                        stats: {
+                            attack_speed: { lvl1: 10, lvl15: 16.755 },
+                            ult_charge: { lvl1: 10, lvl15: 16.755 },
+                            ultimate_damage: { lvl1: 10, lvl15: 16.755 },
+                            damage: { lvl1: 15, lvl15: 25.132 },
+                        },
+                    },
+                    {
+                        id: "gohun_ii_outfit",
+                        name: "Gohun II's Outfit",
+                        slot: "outfit",
+                        stats: {
+                            crit_damage: { lvl1: 10, lvl15: 16.755 },
+                            crit_chance: { lvl1: 5, lvl15: 8.377 },
+                            luck: { lvl1: 25, lvl15: 41.887 },
+                        },
+                    },
+                    {
+                        id: "freeze_helmet",
+                        name: "Freeze's Helmet",
+                        slot: "head",
+                        stats: {
+                            ult_cost: { lvl1: -25, lvl15: -41.887 },
+                            ultimate_damage: { lvl1: 20, lvl15: 33.509 },
+                            damage: { lvl1: 15, lvl15: 25.132 },
+                        },
+                    },
+
+                    {
+                        id: "bandana_17",
+                        name: "17's Bandana",
+                        slot: "head",
+                        stats: { drops: { lvl1: 10, lvl15: 16.755 } },
+                    },
+                    {
+                        id: "red_ribbon_hat",
+                        name: "Red Ribbon Hat",
+                        slot: "head",
+                        stats: { ult_charge: { lvl1: 10, lvl15: 16.755 } },
+                    },
+                    {
+                        id: "super_cel_wings",
+                        name: "Super Cel's Wings",
+                        slot: "waist",
+                        stats: {
+                            walk_speed: { lvl1: 30, lvl15: 50.264 },
+                            luck: { lvl1: 40, lvl15: 67.019 },
+                            drops: { lvl1: 60, lvl15: 100.528 },
+                        },
+                    },
+                    {
+                        id: "u_gohun_outfit",
+                        name: "U. Gohun's Outfit",
+                        slot: "outfit",
+                        stats: {
+                            crit_damage: { lvl1: 25, lvl15: 41.887 },
+                            crit_chance: { lvl1: 10, lvl15: 16.755 },
+                            ult_cost: { lvl1: -20, lvl15: -33.509 },
+                            attack_speed: { lvl1: 15, lvl15: 25.132 },
+                        },
+                    },
+
+                    {
+                        id: "ninja_headband",
+                        name: "Ninja Headband",
+                        slot: "head",
+                        stats: {
+                            walk_speed: { lvl1: 10, lvl15: 16.755 },
+                            luck: { lvl1: 20, lvl15: 33.51 },
+                        },
+                    },
+                    {
+                        id: "ninja_headband_crossed",
+                        name: "Ninja Headband (Crossed)",
+                        slot: "head",
+                        stats: {
+                            damage: { lvl1: 10, lvl15: 16.755 },
+                            exp: { lvl1: 10, lvl15: 16.755 },
+                        },
+                    },
+                    {
+                        id: "fox_mask",
+                        name: "Fox Mask",
+                        slot: "head",
+                        stats: { hp: { lvl1: 15, lvl15: 25.132 } },
+                    },
+                    {
+                        id: "jonin_vest",
+                        name: "Jonin Vest",
+                        slot: "outfit",
+                        stats: {
+                            walk_speed: { lvl1: 15, lvl15: 25.132 },
+                            dodge: { lvl1: 5, lvl15: 8.377 },
+                            attack_speed: { lvl1: 5, lvl15: 8.377 },
+                        },
+                    },
+                    {
+                        id: "gurras_gourd",
+                        name: "Gurra's Gourd",
+                        slot: "waist",
+                        stats: {
+                            hp: { lvl1: 15, lvl15: 25.132 },
+                            defense: { lvl1: 10, lvl15: 16.755 },
+                        },
+                    },
+                    {
+                        id: "orochis_obi",
+                        name: "Orochi's Obi",
+                        slot: "waist",
+                        stats: {
+                            drops: { lvl1: 50, lvl15: 83.775 },
+                            luck: { lvl1: 30, lvl15: 50.265 },
+                        },
+                    },
+                    {
+                        id: "hebi",
+                        name: "Hebi",
+                        slot: "waist",
+                        stats: {
+                            damage: { lvl1: 20, lvl15: 33.51 },
+                            crit_damage: { lvl1: 20, lvl15: 33.51 },
+                            crit_chance: { lvl1: 15, lvl15: 25.132 },
+                        },
+                    },
+                    {
+                        id: "dawn_cloak",
+                        name: "Dawn Cloak",
+                        slot: "outfit",
+                        stats: {
+                            dodge: { lvl1: 10, lvl15: 16.755 },
+                            attack_speed: { lvl1: 25, lvl15: 41.887 },
+                            ultimate_damage: { lvl1: 15, lvl15: 25.132 },
+                            ult_charge: { lvl1: 15, lvl15: 25.132 },
+                            ult_cost: { lvl1: -15, lvl15: -25.132 },
+                            ult_cooldown: { lvl1: -15, lvl15: -25.132 },
+                        },
+                    },
+
+                    {
+                        id: "robins_hat",
+                        name: "Robin's Hat",
+                        slot: "head",
+                        stats: {
+                            damage: { lvl1: 10, lvl15: 16.755 },
+                            ultimate_damage: { lvl1: 10, lvl15: 16.755 },
+                        },
+                    },
+                    {
+                        id: "sky_wings",
+                        name: "Sky Wings",
+                        slot: "waist",
+                        stats: {
+                            walk_speed: { lvl1: 15, lvl15: 25.132 },
+                            dodge: { lvl1: 7.5, lvl15: 12.566 },
+                        },
+                    },
+                    {
+                        id: "deer_hat",
+                        name: "Deer Hat",
+                        slot: "head",
+                        stats: {
+                            hp: { lvl1: 12.5, lvl15: 20.943 },
+                            luck: { lvl1: 25, lvl15: 41.887 },
+                        },
+                    },
+                    {
+                        id: "orange_vest",
+                        name: "Orange Vest",
+                        slot: "outfit",
+                        stats: {
+                            damage: { lvl1: 15, lvl15: 25.132 },
+                            attack_speed: { lvl1: 12.5, lvl15: 20.943 },
+                            ult_charge: { lvl1: 10, lvl15: 16.755 },
+                        },
+                    },
+                    {
+                        id: "thunder_drums",
+                        name: "Thunder Drums",
+                        slot: "waist",
+                        stats: {
+                            damage: { lvl1: 15, lvl15: 25.132 },
+                            ult_charge: { lvl1: 15, lvl15: 25.132 },
+                            ultimate_damage: { lvl1: 20, lvl15: 33.51 },
+                        },
+                    },
+                    {
+                        id: "desert_warlord_coat",
+                        name: "Desert Warlord Coat",
+                        slot: "waist",
+                        stats: {
+                            damage: { lvl1: 20, lvl15: 33.51 },
+                            crit_damage: { lvl1: 20, lvl15: 33.51 },
+                            boss_damage: { lvl1: 15, lvl15: 25.132 },
+                        },
+                    },
+
+                    {
+                        id: "rain_headband",
+                        name: "Rain Headband",
+                        slot: "head",
+                        stats: {
+                            walk_speed: { lvl1: 15, lvl15: 25.132 },
+                            luck: { lvl1: 30, lvl15: 50.265 },
+                        },
+                    },
+                    {
+                        id: "rain_headband_crossed",
+                        name: "Rain Headband (crossed)",
+                        slot: "head",
+                        stats: {
+                            damage: { lvl1: 15, lvl15: 25.132 },
+                            exp: { lvl1: 20, lvl15: 33.51 },
+                        },
+                    },
+                    {
+                        id: "sage_scroll",
+                        name: "Sage Scroll",
+                        slot: "waist",
+                        stats: {
+                            hp: { lvl1: 25, lvl15: 41.887 },
+                            damage: { lvl1: 10, lvl15: 16.755 },
+                        },
+                    },
+                    {
+                        id: "chakra_transmitters",
+                        name: "Chakra Transmitters",
+                        slot: "waist",
+                        stats: {
+                            damage: { lvl1: 25, lvl15: 41.887 },
+                            crit_damage: { lvl1: 30, lvl15: 50.265 },
+                            attack_speed: { lvl1: 5, lvl15: 8.377 },
+                        },
+                    },
+                    {
+                        id: "sage_outfit",
+                        name: "Sage Outfit",
+                        slot: "outfit",
+                        stats: {
+                            crit_damage: { lvl1: 30, lvl15: 50.265 },
+                            crit_chance: { lvl1: 10, lvl15: 16.755 },
+                            luck: { lvl1: 30, lvl15: 50.265 },
+                        },
+                    },
+                    {
+                        id: "reanimation_cloak",
+                        name: "Reanimation Cloak",
+                        slot: "outfit",
+                        stats: {
+                            ultimate_damage: { lvl1: 30, lvl15: 50.265 },
+                            attack_speed: { lvl1: 30, lvl15: 50.265 },
+                            ult_cost: { lvl1: -20, lvl15: -33.51 },
+                            dodge: { lvl1: 7.5, lvl15: 12.566 },
+                        },
+                    },
+                    {
+                        id: "rinnegon",
+                        name: "Rinnegon",
+                        slot: "head",
+                        stats: {
+                            damage: { lvl1: 30, lvl15: 50.265 },
+                            hp: { lvl1: 25, lvl15: 41.887 },
+                        },
+                    },
+                ];
+
+                const slots = ["waist", "head", "outfit"];
+
+                // Inventory: id -> {owned:boolean, level:int}
+                let inventory = {};
+                let equipped = { waist: null, head: null, outfit: null };
+
+                function interp(l1, l15, level) {
+                    if (level <= 1) return l1;
+                    if (level >= 15) return l15;
+                    return l1 + (l15 - l1) * ((level - 1) / 14);
+                }
+
+                function computeAccStats(acc, level) {
+                    const out = {};
+                    if (!acc || !acc.stats) return out;
+                    for (const k in acc.stats) {
+                        const s = acc.stats[k];
+                        out[k] = interp(s.lvl1, s.lvl15, level);
+                    }
+                    return out;
+                }
+
+                function loadInventory() {
+                    const raw = localStorage.getItem("aw3_inventory");
+                    if (raw) {
+                        try {
+                            inventory = JSON.parse(raw);
+                            return;
+                        } catch (e) {}
+                    }
+                    // default: owned true, level 1
+                    inventory = {};
+                    accessories.forEach(
+                        (a) => (inventory[a.id] = { owned: true, level: 1 }),
+                    );
+                }
+
+                function saveInventory() {
+                    localStorage.setItem(
+                        "aw3_inventory",
+                        JSON.stringify(inventory),
+                    );
+                }
+
+                function loadEquipped() {
+                    const raw = localStorage.getItem("aw3_equipped");
+                    if (raw) {
+                        try {
+                            equipped = JSON.parse(raw);
+                            return;
+                        } catch (e) {}
+                    }
+                    equipped = { waist: null, head: null, outfit: null };
+                }
+
+                function saveEquipped() {
+                    localStorage.setItem(
+                        "aw3_equipped",
+                        JSON.stringify(equipped),
+                    );
+                }
+
+                function renderInventory() {
+                    const container = document.getElementById("inventory-list");
+                    container.innerHTML = "";
+                    accessories.forEach((acc) => {
+                        const row = document.createElement("div");
+                        row.className = "inv-row";
+                        const left = document.createElement("div");
+                        left.className = "inv-left";
+                        const right = document.createElement("div");
+                        right.className = "inv-right";
+
+                        const cb = document.createElement("input");
+                        cb.type = "checkbox";
+                        cb.checked = !!inventory[acc.id].owned;
+                        cb.dataset.id = acc.id;
+                        cb.addEventListener("change", onInventoryChange);
+                        const name = document.createElement("div");
+                        name.textContent = acc.name + " [" + acc.slot + "]";
+
+                        const lvl = document.createElement("select");
+                        lvl.dataset.id = acc.id;
+                        for (let i = 1; i <= 15; i++) {
+                            const o = document.createElement("option");
+                            o.value = i;
+                            o.text = i;
+                            lvl.appendChild(o);
+                        }
+                        lvl.value = inventory[acc.id].level;
+                        lvl.addEventListener("change", onInventoryChange);
+
+                        left.appendChild(cb);
+                        left.appendChild(name);
+                        right.appendChild(lvl);
+
+                        row.appendChild(left);
+                        row.appendChild(right);
+                        container.appendChild(row);
+                    });
+                }
+
+                function onInventoryChange(e) {
+                    const id = e.target.dataset.id;
+                    if (!id) return;
+                    if (e.target.type === "checkbox") {
+                        inventory[id].owned = e.target.checked;
+                        // if currently equipped but now unowned, unequip
+                        for (const s of slots)
+                            if (equipped[s] === id) {
+                                equipped[s] = null;
+                            }
+                    } else {
+                        // level select
+                        inventory[id].level = parseInt(e.target.value, 10) || 1;
+                    }
+                    saveInventory();
+                    saveEquipped();
+                    populateSlots();
+                    updateAll();
+                }
+
+                function populateSlots() {
+                    slots.forEach((slot) => {
+                        const sel = document.getElementById("slot-" + slot);
+                        const prev = sel.value;
+                        sel.innerHTML = "";
+                        const none = document.createElement("option");
+                        none.value = "";
+                        none.textContent = "None";
+                        sel.appendChild(none);
+                        accessories
+                            .filter((a) => a.slot === slot)
+                            .forEach((a) => {
+                                if (!inventory[a.id].owned) return; // skip not owned
+                                const opt = document.createElement("option");
+                                opt.value = a.id;
+                                opt.textContent =
+                                    a.name +
+                                    " (Lv " +
+                                    inventory[a.id].level +
+                                    ")";
+                                sel.appendChild(opt);
+                            });
+                        // restore equipped if still available
+                        if (
+                            equipped[slot] &&
+                            inventory[equipped[slot]] &&
+                            inventory[equipped[slot]].owned
+                        )
+                            sel.value = equipped[slot];
+                        else sel.value = "";
+                    });
+                }
+
+                function updateAll() {
+                    // update preview texts
+                    slots.forEach((s) => {
+                        const id = document.getElementById("slot-" + s).value;
+                        document.getElementById("cur-" + s).textContent = id
+                            ? getAccName(id) +
+                              " (Lv " +
+                              inventory[id].level +
+                              ")"
+                            : "None";
+                    });
+                    displayTotalStats();
+                    displayItemPreview();
+                }
+
+                function getAccName(id) {
+                    const a = getById(id);
+                    return a ? a.name : id;
+                }
+
+                function displayItemPreview() {
+                    const preview = document.getElementById("item-preview");
+                    preview.innerHTML = "";
+                    // show selected items' stats
+                    slots.forEach((s) => {
+                        const id = document.getElementById("slot-" + s).value;
+                        if (!id) return;
+                        const acc = getById(id);
+                        const lvl = inventory[id].level;
+                        const stats = computeAccStats(acc, lvl);
+                        const header = document.createElement("div");
+                        header.className = "font-weight-bold";
+                        header.textContent =
+                            acc.name + " (Lv " + lvl + ") - " + s;
+                        preview.appendChild(header);
+                        for (const k in stats) {
+                            const line = document.createElement("div");
+                            line.className = "stat-line";
+                            line.textContent = formatStat(k, stats[k]);
+                            preview.appendChild(line);
+                        }
+                        preview.appendChild(document.createElement("hr"));
+                    });
+                }
+
+                function aggregateSelectedStats() {
+                    const total = {};
+                    slots.forEach((s) => {
+                        const id = document.getElementById("slot-" + s).value;
+                        if (!id) return;
+                        const acc = getById(id);
+                        if (!acc) return;
+                        const lvl = inventory[id].level;
+                        const stats = computeAccStats(acc, lvl);
+                        for (const k in stats)
+                            total[k] = (total[k] || 0) + stats[k];
+                    });
+                    return total;
+                }
+
+                function displayTotalStats() {
+                    const t = aggregateSelectedStats();
+                    const el = document.getElementById("total-stats");
+                    el.innerHTML = "";
+                    if (!Object.keys(t).length) {
+                        el.textContent = "None selected.";
+                        return;
+                    }
+                    for (const k of Object.keys(t).sort()) {
+                        const row = document.createElement("div");
+                        row.textContent = formatStat(k, t[k]);
+                        el.appendChild(row);
+                    }
+                }
+
+                function formatStat(key, val) {
+                    const pctKeys = new Set([
+                        "damage",
+                        "ultimate_damage",
+                        "attack_speed",
+                        "crit_damage",
+                        "crit_chance",
+                        "luck",
+                        "drops",
+                        "walk_speed",
+                        "hp",
+                        "defense",
+                        "dodge",
+                        "ult_cost",
+                        "ult_charge",
+                        "exp",
+                        "cash",
+                        "boss_damage",
+                        "ult_cooldown",
+                    ]);
+                    const nameMap = {
+                        damage: "Damage",
+                        ultimate_damage: "Ultimate Damage",
+                        attack_speed: "Attack Speed",
+                        crit_damage: "Crit Damage",
+                        crit_chance: "Crit Chance",
+                        luck: "Luck",
+                        drops: "Drops",
+                        walk_speed: "Walk Speed",
+                        hp: "HP",
+                        defense: "Defense",
+                        dodge: "Dodge Chance",
+                        ult_cost: "Ultimate Cost",
+                        ult_charge: "Ultimate Charge",
+                        exp: "Exp Gain",
+                        cash: "Cash",
+                        boss_damage: "Boss Damage",
+                        ult_cooldown: "Ultimate Cooldown",
+                    };
+                    const label = nameMap[key] || key;
+                    const rounded = Math.round(val * 1000) / 1000;
+                    return (
+                        (rounded >= 0 ? "+" + rounded : rounded) +
+                        (pctKeys.has(key) ? "%" : "") +
+                        " " +
+                        label
+                    );
+                }
+
+                function getById(id) {
+                    return accessories.find((a) => a.id === id);
+                }
+
+                // Best combination search (uses inventory levels as configured)
+                function scoreForMetric(total, metric) {
+                    switch (metric) {
+                        case "dps":
+                            return (
+                                (total.damage || 0) * 1.0 +
+                                (total.attack_speed || 0) * 0.9 +
+                                (total.ultimate_damage || 0) * 0.6 +
+                                (total.crit_damage || 0) * 0.5 +
+                                (total.crit_chance || 0) * 0.2
+                            );
+                        case "dmg":
+                            return (
+                                (total.damage || 0) * 1.5 +
+                                (total.ultimate_damage || 0) * 1.0 +
+                                (total.crit_damage || 0) * 0.6
+                            );
+                        case "luck":
+                            return total.luck || 0;
+                        case "drop":
+                            return total.drops || 0;
+                    }
+                    return 0;
+                }
+
+                function findBest(metric) {
+                    // gather owned options per slot
+                    const opts = {};
+                    for (const s of slots) {
+                        opts[s] = accessories.filter(
+                            (a) => a.slot === s && inventory[a.id].owned,
+                        );
+                        if (!opts[s].length) opts[s] = [null];
+                    }
+                    let best = {
+                        score: -Infinity,
+                        combo: { waist: null, head: null, outfit: null },
+                        total: {},
+                    };
+                    for (const w of opts.waist) {
+                        for (const h of opts.head) {
+                            for (const o of opts.outfit) {
+                                const total = {};
+                                [w, h, o].forEach((acc) => {
+                                    if (!acc) return;
+                                    const lvl = inventory[acc.id].level;
+                                    const stats = computeAccStats(acc, lvl);
+                                    for (const k in stats)
+                                        total[k] = (total[k] || 0) + stats[k];
+                                });
+                                const sc = scoreForMetric(total, metric);
+                                if (sc > best.score) {
+                                    best = {
+                                        score: sc,
+                                        combo: {
+                                            waist: w ? w.id : null,
+                                            head: h ? h.id : null,
+                                            outfit: o ? o.id : null,
+                                        },
+                                        total,
+                                    };
+                                }
+                            }
+                        }
+                    }
+                    return best;
+                }
+
+                // button handlers
+                function applyBest(metric) {
+                    const best = findBest(metric);
+                    if (!best || best.score === -Infinity) {
+                        showStatus("No valid combination.", "error");
+                        return;
+                    }
+                    equipped = best.combo;
+                    saveEquipped();
+                    populateSlots();
+                    updateAll();
+                    showStatus(
+                        "Applied best " + metric.toUpperCase() + ".",
+                        "success",
+                    );
+                }
+
+                // wire up UI
+                document.addEventListener("DOMContentLoaded", () => {
+                    loadInventory();
+                    loadEquipped();
+                    renderInventory();
+                    populateSlots();
+                    updateAll();
+                    // inventory events delegated
+                    document
+                        .getElementById("inventory-list")
+                        .addEventListener("change", (e) => {
+                            // handled in onInventoryChange attached earlier
+                        });
+
+                    slots.forEach((s) => {
+                        document
+                            .getElementById("slot-" + s)
+                            .addEventListener("change", () => {
+                                equipped[s] =
+                                    document.getElementById("slot-" + s)
+                                        .value || null;
+                                saveEquipped();
+                                updateAll();
+                            });
+                    });
+
+                    document
+                        .getElementById("save-btn")
+                        .addEventListener("click", () => {
+                            saveEquipped();
+                            showStatus("Selection saved", "success");
+                        });
+                    document
+                        .getElementById("clear-btn")
+                        .addEventListener("click", () => {
+                            equipped = {
+                                waist: null,
+                                head: null,
+                                outfit: null,
+                            };
+                            saveEquipped();
+                            populateSlots();
+                            updateAll();
+                            showStatus("Cleared selection", "info");
+                        });
+
+                    document
+                        .getElementById("best-dps")
+                        .addEventListener("click", () => applyBest("dps"));
+                    document
+                        .getElementById("best-dmg")
+                        .addEventListener("click", () => applyBest("dmg"));
+                    document
+                        .getElementById("best-luck")
+                        .addEventListener("click", () => applyBest("luck"));
+                    document
+                        .getElementById("best-drop")
+                        .addEventListener("click", () => applyBest("drop"));
+
+                    // inventory controls: attach change handlers to rendered controls
+                    // (renderInventory attached handlers already)
+
+                    // ensure inventory controls will update when user interacts
+                    // save inventory on unload
+                    window.addEventListener("beforeunload", () => {
+                        saveInventory();
+                        saveEquipped();
+                    });
+                });
+
+                // when rendering inventory we attached handlers in renderInventory, call once to bind
+                // but need to re-render after load
+                // Re-render with binding now
+                function init() {
+                    renderInventory();
+                }
+                init();
+            })();
+        </script>
+    </body>
+</html>
