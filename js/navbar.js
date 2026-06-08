@@ -21,8 +21,8 @@ class custom_navbar extends HTMLElement {
           <button
               class="navbar-toggler"
               type="button"
-              data-toggle="collapse"
-              data-target="#navbarNav"
+              data-bs-toggle="collapse"
+              data-bs-target="#navbarNav"
               aria-controls="navbarNav"
               aria-expanded="false"
               aria-label="Toggle navigation"
@@ -42,3 +42,4 @@ class custom_navbar extends HTMLElement {
   }
 }
 customElements.define("njn-navbar", custom_navbar);
+

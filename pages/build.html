@@ -4,11 +4,12 @@
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link
+            href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
             rel="stylesheet"
-            href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css"
-            integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm"
+            integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC"
             crossorigin="anonymous"
         />
+
         <title>Anime Warriors III - Accessory Management</title>
         <script src="../js/navbar.js" defer></script>
         <style>
@@ -43,8 +44,29 @@
             .stat-line {
                 margin: 2px 0;
             }
+            .stat-offensive {
+                color: #d9534f;
+                font-weight: 750;
+            }
+            .stat-utility {
+                color: #5cb85c;
+                font-weight: 750;
+            }
+            .stat-chance {
+                color: #5bc0de;
+                font-weight: 750;
+            }
+            .stat-economy {
+                color: #f0ad4e;
+                font-weight: 750;
+            }
+            .stat-defense {
+                color: #9b59b6;
+                font-weight: 750;
+            }
         </style>
     </head>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
     <body>
         <njn-navbar></njn-navbar>
         <main class="container py-4">
@@ -62,21 +84,198 @@
                 <button id="clear-btn" class="btn btn-secondary ml-2">
                     Clear Selection
                 </button>
-                <button id="best-dps" class="btn btn-outline-success ml-2">
+                <button
+                    id="best-dps"
+                    class="btn btn-outline-success ml-2"
+                    title="Prioritizes sustained damage: damage × 1.0 + attack_speed × 0.9 + ultimate_damage × 0.6 + crit_damage × 0.5 + crit_chance × 0.2"
+                >
                     Best DPS
                 </button>
-                <button id="best-dmg" class="btn btn-outline-warning ml-1">
+                <button
+                    id="best-dmg"
+                    class="btn btn-outline-warning ml-1"
+                    title="Prioritizes burst damage: damage × 1.5 + ultimate_damage × 1.0 + crit_damage × 0.6"
+                >
                     Best DMG
                 </button>
-                <button id="best-luck" class="btn btn-outline-info ml-1">
+                <button
+                    id="best-luck"
+                    class="btn btn-outline-info ml-1"
+                    title="Maximizes luck stat for better rare drops"
+                >
                     Best Luck
                 </button>
-                <button id="best-drop" class="btn btn-outline-dark ml-1">
+                <button
+                    id="best-drop"
+                    class="btn btn-outline-dark ml-1"
+                    title="Maximizes drop rate stat"
+                >
                     Best Drop
+                </button>
+                <button
+                    id="explain-btn"
+                    class="btn btn-info ml-1"
+                    data-bs-toggle="modal"
+                    data-bs-target="#explainModal"
+                >
+                    How Does Scoring Work?
                 </button>
             </div>
 
             <div id="status" class="alert d-none" role="alert"></div>
+
+            <!-- Explanation Modal -->
+            <div
+                class="modal fade"
+                id="explainModal"
+                tabindex="-1"
+                role="dialog"
+                aria-labelledby="explainModalLabel"
+                aria-hidden="true"
+            >
+                <div class="modal-dialog modal-lg" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="explainModalLabel">
+                                How Does Accessory Scoring Work?
+                            </h5>
+                            <button
+                                type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close"
+                            >
+                                <span aria-hidden="true">&times;</span>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            <h6 class="font-weight-bold">
+                                Why different accessories score differently:
+                            </h6>
+                            <p>
+                                The "Best" buttons use weighted scoring
+                                formulas. An accessory with higher damage% might
+                                score lower if you need attack speed for
+                                sustained DPS, or if another combination
+                                provides better overall synergy.
+                            </p>
+
+                            <h6 class="font-weight-bold mt-3">
+                                Scoring Formulas:
+                            </h6>
+                            <div class="card mb-2">
+                                <div class="card-body">
+                                    <strong>Best DPS (Sustained Damage):</strong
+                                    ><br />
+                                    <code
+                                        >damage × 1.0 + attack_speed × 0.9 +
+                                        ultimate_damage × 0.6 + crit_damage ×
+                                        0.5 + crit_chance × 0.2</code
+                                    ><br />
+                                    <small class="text-muted"
+                                        >Balances raw damage with attack
+                                        frequency and critical hits.</small
+                                    >
+                                </div>
+                            </div>
+                            <div class="card mb-2">
+                                <div class="card-body">
+                                    <strong>Best DMG (Burst Damage):</strong
+                                    ><br />
+                                    <code
+                                        >damage × 1.5 + ultimate_damage × 1.0 +
+                                        crit_damage × 0.6</code
+                                    ><br />
+                                    <small class="text-muted"
+                                        >Maximizes burst potential with high
+                                        damage and ultimate ability.</small
+                                    >
+                                </div>
+                            </div>
+                            <div class="card mb-2">
+                                <div class="card-body">
+                                    <strong>Best Luck:</strong><br />
+                                    <code>Directly maximizes the luck stat</code
+                                    ><br />
+                                    <small class="text-muted"
+                                        >Best for farming rare drops.</small
+                                    >
+                                </div>
+                            </div>
+                            <div class="card mb-2">
+                                <div class="card-body">
+                                    <strong>Best Drop:</strong><br />
+                                    <code
+                                        >Directly maximizes the drop rate
+                                        stat</code
+                                    ><br />
+                                    <small class="text-muted"
+                                        >Best for increasing general drop
+                                        rates.</small
+                                    >
+                                </div>
+                            </div>
+
+                            <h6 class="font-weight-bold mt-3">Example:</h6>
+                            <p>
+                                <strong>Scenario:</strong> You have two outfits:
+                            </p>
+                            <ul>
+                                <li>
+                                    <strong>Captain Robe:</strong> Luck +35,
+                                    Crit Damage +40
+                                </li>
+                                <li>
+                                    <strong>Warriors Attire:</strong> Crit
+                                    Damage +30, Crit Chance +10, Attack Speed
+                                    +20
+                                </li>
+                            </ul>
+                            <p>
+                                <strong
+                                    >Why Captain Robe wins Best Luck:</strong
+                                >
+                                It has higher luck stat (35 vs 0).
+                            </p>
+                            <p>
+                                <strong
+                                    >Why Warriors Attire might win Best
+                                    DPS:</strong
+                                >
+                                Combined with the right waist/head items, the
+                                attack speed bonus creates better sustained DPS
+                                than pure crit damage.
+                            </p>
+
+                            <h6 class="font-weight-bold mt-3">How to Use:</h6>
+                            <ol>
+                                <li>
+                                    Mark which accessories you own (checkboxes
+                                    on the right)
+                                </li>
+                                <li>Set their levels (1-15)</li>
+                                <li>
+                                    Click a "Best" button to auto-fill the
+                                    optimal 3-accessory combo for that metric
+                                </li>
+                                <li>
+                                    View total stats and per-item stats to
+                                    understand the combination
+                                </li>
+                            </ol>
+                        </div>
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn btn-secondary"
+                                data-bs-dismiss="modal"
+                            >
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <div class="row">
                 <div class="col-md-6">
@@ -705,10 +904,55 @@
                         header.textContent =
                             acc.name + " (Lv " + lvl + ") - " + s;
                         preview.appendChild(header);
+
+                        const dpsContrib = {
+                            damage: stats.damage
+                                ? (stats.damage * 1.0).toFixed(1)
+                                : 0,
+                            attack_speed: stats.attack_speed
+                                ? (stats.attack_speed * 0.9).toFixed(1)
+                                : 0,
+                            ultimate_damage: stats.ultimate_damage
+                                ? (stats.ultimate_damage * 0.6).toFixed(1)
+                                : 0,
+                            crit_damage: stats.crit_damage
+                                ? (stats.crit_damage * 0.5).toFixed(1)
+                                : 0,
+                            crit_chance: stats.crit_chance
+                                ? (stats.crit_chance * 0.2).toFixed(1)
+                                : 0,
+                        };
+                        const dmgContrib = {
+                            damage: stats.damage
+                                ? (stats.damage * 1.5).toFixed(1)
+                                : 0,
+                            ultimate_damage: stats.ultimate_damage
+                                ? (stats.ultimate_damage * 1.0).toFixed(1)
+                                : 0,
+                            crit_damage: stats.crit_damage
+                                ? (stats.crit_damage * 0.6).toFixed(1)
+                                : 0,
+                        };
+
                         for (const k in stats) {
                             const line = document.createElement("div");
-                            line.className = "stat-line";
-                            line.textContent = formatStat(k, stats[k]);
+                            line.className = "stat-line " + getStatClass(k);
+                            const base = formatStat(k, stats[k]);
+                            let contrib = "";
+                            if (
+                                dpsContrib[k] &&
+                                parseFloat(dpsContrib[k]) > 0
+                            ) {
+                                contrib += " [DPS: +" + dpsContrib[k] + "]";
+                            }
+                            if (
+                                dmgContrib[k] &&
+                                parseFloat(dmgContrib[k]) > 0
+                            ) {
+                                contrib += " [DMG: +" + dmgContrib[k] + "]";
+                            }
+                            line.textContent = base + contrib;
+                            line.style.fontSize = "0.9rem";
                             preview.appendChild(line);
                         }
                         preview.appendChild(document.createElement("hr"));
@@ -741,6 +985,7 @@
                     }
                     for (const k of Object.keys(t).sort()) {
                         const row = document.createElement("div");
+                        row.className = getStatClass(k);
                         row.textContent = formatStat(k, t[k]);
                         el.appendChild(row);
                     }
@@ -795,6 +1040,28 @@
                         " " +
                         label
                     );
+                }
+
+                function getStatClass(key) {
+                    if (
+                        [
+                            "damage",
+                            "ultimate_damage",
+                            "attack_speed",
+                            "crit_damage",
+                            "crit_chance",
+                            "boss_damage",
+                        ].includes(key)
+                    ) {
+                        return "stat-offensive";
+                    } else if (["luck", "drops"].includes(key)) {
+                        return "stat-chance";
+                    } else if (["cash", "exp", "exp_gain"].includes(key)) {
+                        return "stat-economy";
+                    } else if (["hp", "defense", "dodge"].includes(key)) {
+                        return "stat-defense";
+                    }
+                    return "stat-utility";
                 }
 
                 function getById(id) {
