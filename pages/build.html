@@ -83,7 +83,6 @@
                     <div class="card mb-3">
                         <div class="card-body">
                             <h5 class="card-title">Slots</h5>
-
                             <div class="mb-2">
                                 <label class="font-weight-bold">Waist</label>
                                 <select
@@ -91,7 +90,6 @@
                                     class="form-control mb-2"
                                 ></select>
                             </div>
-
                             <div class="mb-2">
                                 <label class="font-weight-bold">Head</label>
                                 <select
@@ -99,7 +97,6 @@
                                     class="form-control mb-2"
                                 ></select>
                             </div>
-
                             <div class="mb-2">
                                 <label class="font-weight-bold">Outfit</label>
                                 <select
@@ -107,7 +104,6 @@
                                     class="form-control mb-2"
                                 ></select>
                             </div>
-
                             <h6 class="mt-3">Selection Preview</h6>
                             <ul id="current-selection" class="list-group mb-2">
                                 <li class="list-group-item">
@@ -160,7 +156,6 @@
 
         <script>
             (function () {
-                // Structured accessories with numeric stats for Lvl1 and Lvl15
                 const accessories = [
                     {
                         id: "scouter",
@@ -217,7 +212,6 @@
                             damage: { lvl1: 15, lvl15: 25.132 },
                         },
                     },
-
                     {
                         id: "bandana_17",
                         name: "17's Bandana",
@@ -251,7 +245,6 @@
                             attack_speed: { lvl1: 15, lvl15: 25.132 },
                         },
                     },
-
                     {
                         id: "ninja_headband",
                         name: "Ninja Headband",
@@ -327,7 +320,6 @@
                             ult_cooldown: { lvl1: -15, lvl15: -25.132 },
                         },
                     },
-
                     {
                         id: "robins_hat",
                         name: "Robin's Hat",
@@ -385,7 +377,6 @@
                             boss_damage: { lvl1: 15, lvl15: 25.132 },
                         },
                     },
-
                     {
                         id: "rain_headband",
                         name: "Rain Headband",
@@ -504,7 +495,7 @@
                         slot: "outfit",
                         stats: {
                             ultimate_damage: { lvl1: 50, lvl15: 83.775 },
-                            ultimate_cost: { lvl1: -30, lvl15: -50.265 },
+                            ult_cost: { lvl1: -30, lvl15: -50.265 },
                             damage: { lvl1: 15, lvl15: 25.132 },
                         },
                     },
@@ -524,14 +515,12 @@
                         slot: "outfit",
                         stats: {
                             luck: { lvl1: 50, lvl15: 83.775 },
-                            exp_gain: { lvl1: 20, lvl15: 33.51 },
+                            exp: { lvl1: 20, lvl15: 33.51 },
                         },
                     },
                 ];
 
                 const slots = ["waist", "head", "outfit"];
-
-                // Inventory: id -> {owned:boolean, level:int}
                 let inventory = {};
                 let equipped = { waist: null, head: null, outfit: null };
 
@@ -556,14 +545,14 @@
                     if (raw) {
                         try {
                             inventory = JSON.parse(raw);
-                            return;
                         } catch (e) {}
                     }
-                    // default: owned true, level 1
-                    inventory = {};
-                    accessories.forEach(
-                        (a) => (inventory[a.id] = { owned: true, level: 1 }),
-                    );
+                    if (!inventory) inventory = {};
+                    accessories.forEach((a) => {
+                        if (!inventory[a.id]) {
+                            inventory[a.id] = { owned: true, level: 1 };
+                        }
+                    });
                 }
 
                 function saveInventory() {
@@ -636,13 +625,12 @@
                     if (!id) return;
                     if (e.target.type === "checkbox") {
                         inventory[id].owned = e.target.checked;
-                        // if currently equipped but now unowned, unequip
-                        for (const s of slots)
+                        for (const s of slots) {
                             if (equipped[s] === id) {
                                 equipped[s] = null;
                             }
+                        }
                     } else {
-                        // level select
                         inventory[id].level = parseInt(e.target.value, 10) || 1;
                     }
                     saveInventory();
@@ -654,7 +642,6 @@
                 function populateSlots() {
                     slots.forEach((slot) => {
                         const sel = document.getElementById("slot-" + slot);
-                        const prev = sel.value;
                         sel.innerHTML = "";
                         const none = document.createElement("option");
                         none.value = "";
@@ -663,7 +650,7 @@
                         accessories
                             .filter((a) => a.slot === slot)
                             .forEach((a) => {
-                                if (!inventory[a.id].owned) return; // skip not owned
+                                if (!inventory[a.id].owned) return;
                                 const opt = document.createElement("option");
                                 opt.value = a.id;
                                 opt.textContent =
@@ -673,19 +660,19 @@
                                     ")";
                                 sel.appendChild(opt);
                             });
-                        // restore equipped if still available
                         if (
                             equipped[slot] &&
                             inventory[equipped[slot]] &&
                             inventory[equipped[slot]].owned
-                        )
+                        ) {
                             sel.value = equipped[slot];
-                        else sel.value = "";
+                        } else {
+                            sel.value = "";
+                        }
                     });
                 }
 
                 function updateAll() {
-                    // update preview texts
                     slots.forEach((s) => {
                         const id = document.getElementById("slot-" + s).value;
                         document.getElementById("cur-" + s).textContent = id
@@ -707,7 +694,6 @@
                 function displayItemPreview() {
                     const preview = document.getElementById("item-preview");
                     preview.innerHTML = "";
-                    // show selected items' stats
                     slots.forEach((s) => {
                         const id = document.getElementById("slot-" + s).value;
                         if (!id) return;
@@ -738,8 +724,9 @@
                         if (!acc) return;
                         const lvl = inventory[id].level;
                         const stats = computeAccStats(acc, lvl);
-                        for (const k in stats)
+                        for (const k in stats) {
                             total[k] = (total[k] || 0) + stats[k];
+                        }
                     });
                     return total;
                 }
@@ -775,6 +762,7 @@
                         "ult_cost",
                         "ult_charge",
                         "exp",
+                        "exp_gain",
                         "cash",
                         "boss_damage",
                         "ult_cooldown",
@@ -794,6 +782,7 @@
                         ult_cost: "Ultimate Cost",
                         ult_charge: "Ultimate Charge",
                         exp: "Exp Gain",
+                        exp_gain: "Exp Gain",
                         cash: "Cash",
                         boss_damage: "Boss Damage",
                         ult_cooldown: "Ultimate Cooldown",
@@ -812,7 +801,22 @@
                     return accessories.find((a) => a.id === id);
                 }
 
-                // Best combination search (uses inventory levels as configured)
+                function showStatus(msg, type = "info") {
+                    const st = document.getElementById("status");
+                    st.className =
+                        "alert alert-" +
+                        (type === "success"
+                            ? "success"
+                            : type === "error"
+                              ? "danger"
+                              : "info");
+                    st.textContent = msg;
+                    st.classList.remove("d-none");
+                    setTimeout(() => {
+                        st.classList.add("d-none");
+                    }, 2500);
+                }
+
                 function scoreForMetric(total, metric) {
                     switch (metric) {
                         case "dps":
@@ -838,7 +842,6 @@
                 }
 
                 function findBest(metric) {
-                    // gather owned options per slot
                     const opts = {};
                     for (const s of slots) {
                         opts[s] = accessories.filter(
@@ -859,8 +862,9 @@
                                     if (!acc) return;
                                     const lvl = inventory[acc.id].level;
                                     const stats = computeAccStats(acc, lvl);
-                                    for (const k in stats)
+                                    for (const k in stats) {
                                         total[k] = (total[k] || 0) + stats[k];
+                                    }
                                 });
                                 const sc = scoreForMetric(total, metric);
                                 if (sc > best.score) {
@@ -880,7 +884,6 @@
                     return best;
                 }
 
-                // button handlers
                 function applyBest(metric) {
                     const best = findBest(metric);
                     if (!best || best.score === -Infinity) {
@@ -897,19 +900,12 @@
                     );
                 }
 
-                // wire up UI
                 document.addEventListener("DOMContentLoaded", () => {
                     loadInventory();
                     loadEquipped();
                     renderInventory();
                     populateSlots();
                     updateAll();
-                    // inventory events delegated
-                    document
-                        .getElementById("inventory-list")
-                        .addEventListener("change", (e) => {
-                            // handled in onInventoryChange attached earlier
-                        });
 
                     slots.forEach((s) => {
                         document
@@ -956,24 +952,11 @@
                         .getElementById("best-drop")
                         .addEventListener("click", () => applyBest("drop"));
 
-                    // inventory controls: attach change handlers to rendered controls
-                    // (renderInventory attached handlers already)
-
-                    // ensure inventory controls will update when user interacts
-                    // save inventory on unload
                     window.addEventListener("beforeunload", () => {
                         saveInventory();
                         saveEquipped();
                     });
                 });
-
-                // when rendering inventory we attached handlers in renderInventory, call once to bind
-                // but need to re-render after load
-                // Re-render with binding now
-                function init() {
-                    renderInventory();
-                }
-                init();
             })();
         </script>
     </body>
