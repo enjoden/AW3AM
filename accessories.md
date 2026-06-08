@@ -1,16 +1,9 @@
-Planet Nemak
 Scouter [Head]
-4% Chance drop from Genyu Boss
-6% Chance drop from Freeze
-9% Chance from Freeze (2nd)
-
 Stats
 +5% Dmg [Lvl 1]
 +8.377% [Lvl 15]
 
 Freeze Force Uniform [Outfit]
-4% Chance drop from Freeze
-6% Chance from Freeze (2nd)
 
 Stats
 Lvl 1
